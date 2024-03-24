@@ -129,6 +129,6 @@ public class Ankh extends Item {
 	
 	@Override
 	public int value() {
-		return 50 * quantity;
+		return 10 * quantity; //todo: make sure this price makes sense
 	}
 }

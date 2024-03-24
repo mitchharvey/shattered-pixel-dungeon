@@ -198,6 +198,9 @@ public class Dungeon {
 
 	public static int gold;
 	public static int energy;
+
+	public static int freeResurrectCost;
+	public static int maxDepth;
 	
 	public static HashSet<Integer> chapters;
 
@@ -263,6 +266,9 @@ public class Dungeon {
 		gold = 0;
 		energy = 0;
 
+		freeResurrectCost = 100;
+		maxDepth = 0;
+
 		droppedItems = new SparseArray<>();
 
 		LimitedDrops.reset();
@@ -276,7 +282,7 @@ public class Dungeon {
 
 		hero = new Hero();
 		hero.live();
-		
+
 		Badges.reset();
 		
 		GamesInProgress.selectedClass.initHero( hero );

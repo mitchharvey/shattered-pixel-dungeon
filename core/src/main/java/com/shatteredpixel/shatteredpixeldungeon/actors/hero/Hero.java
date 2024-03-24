@@ -144,6 +144,7 @@ import com.shatteredpixel.shatteredpixeldungeon.mechanics.ShadowCaster;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.AlchemyScene;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
+import com.shatteredpixel.shatteredpixeldungeon.scenes.InterlevelScene;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.HeroSprite;
@@ -152,6 +153,7 @@ import com.shatteredpixel.shatteredpixeldungeon.ui.BuffIndicator;
 import com.shatteredpixel.shatteredpixeldungeon.ui.QuickSlotButton;
 import com.shatteredpixel.shatteredpixeldungeon.ui.StatusPane;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
+import com.shatteredpixel.shatteredpixeldungeon.windows.WndFreeResurrect;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndHero;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndResurrect;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndTradeItem;
@@ -168,6 +170,8 @@ import com.watabou.utils.Random;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
+
+import static com.shatteredpixel.shatteredpixeldungeon.Dungeon.*;
 
 public class Hero extends Char {
 
@@ -1902,7 +1906,7 @@ public class Hero extends Char {
 		
 		return stealth;
 	}
-	
+
 	@Override
 	public void die( Object cause ) {
 		
@@ -1910,8 +1914,19 @@ public class Hero extends Char {
 
 		Ankh ankh = null;
 
+		// if >= 100 gold, give option for second chance
+		if (gold >= freeResurrectCost) {
+			Game.runOnRenderThread(new Callback() {
+				@Override
+				public void call() {
+					GameScene.show( new WndFreeResurrect(cause) );
+				}
+			});
+			return;
+		}
+
 		//look for ankhs in player inventory, prioritize ones which are blessed.
-		for (Ankh i : belongings.getAllItems(Ankh.class)){
+		for (Ankh i : belongings.getAllItems(Ankh.class)) {
 			if (ankh == null || i.isBlessed()) {
 				ankh = i;
 			}
@@ -1951,16 +1966,16 @@ public class Hero extends Char {
 				Game.runOnRenderThread(new Callback() {
 					@Override
 					public void call() {
-						GameScene.show( new WndResurrect(finalAnkh) );
+						GameScene.show(new WndResurrect(finalAnkh));
 					}
 				});
 
 				if (cause instanceof Hero.Doom) {
-					((Hero.Doom)cause).onDeath();
+					((Hero.Doom) cause).onDeath();
 				}
 
 				SacrificialFire.Marked sacMark = buff(SacrificialFire.Marked.class);
-				if (sacMark != null){
+				if (sacMark != null) {
 					sacMark.detach();
 				}
 
@@ -1972,7 +1987,13 @@ public class Hero extends Char {
 		super.die( cause );
 		reallyDie( cause );
 	}
-	
+
+	public void giveUpFreeResurrection(Object cause) {
+		Actor.fixTime();
+		super.die( cause );
+		reallyDie( cause );
+	}
+
 	public static void reallyDie( Object cause ) {
 		
 		int length = Dungeon.level.length();
@@ -2373,6 +2394,42 @@ public class Hero extends Char {
 		//activate items that persist after lost inventory
 		//FIXME this is very messy, maybe it would be better to just have one buff that
 		// handled all items that recharge over time?
+		for (Item i : belongings){
+			if (i instanceof EquipableItem && i.isEquipped(this)){
+				((EquipableItem) i).activate(this);
+			} else if (i instanceof CloakOfShadows && i.keptThroughLostInventory() && hasTalent(Talent.LIGHT_CLOAK)){
+				((CloakOfShadows) i).activate(this);
+			} else if (i instanceof Wand && i.keptThroughLostInventory()){
+				if (holster != null && holster.contains(i)){
+					((Wand) i).charge(this, MagicalHolster.HOLSTER_SCALE_FACTOR);
+				} else {
+					((Wand) i).charge(this);
+				}
+			} else if (i instanceof MagesStaff && i.keptThroughLostInventory()){
+				((MagesStaff) i).applyWandChargeBuff(this);
+			}
+		}
+
+		updateHT(false);
+	}
+
+	public void freeResurrect() {
+		PotionOfHealing.cure(this);
+//		SpellSprite.show(this, SpellSprite.ANKH);
+//		GameScene.flash(0x80FFFF40);
+		Sample.INSTANCE.play(Assets.Sounds.TELEPORT);
+		GLog.w(Messages.get(this, "free_resurrect", freeResurrectCost));
+		freeResurrectCost = freeResurrectCost < 1000 ? freeResurrectCost+200 : freeResurrectCost+100; //todo: see what makes most sense here
+
+		HP = HT;
+		live();
+
+		Buff.affect(this, Invisibility.class, 10f);
+
+		// reactivate items (otherwise wand will not recharge etc.)
+		//FIXME this is very messy, maybe it would be better to just have one buff that
+		// handled all items that recharge over time?
+		MagicalHolster holster = belongings.getItem(MagicalHolster.class);
 		for (Item i : belongings){
 			if (i instanceof EquipableItem && i.isEquipped(this)){
 				((EquipableItem) i).activate(this);
