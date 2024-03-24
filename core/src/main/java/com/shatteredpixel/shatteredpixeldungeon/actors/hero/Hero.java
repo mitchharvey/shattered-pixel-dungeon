@@ -2414,7 +2414,6 @@ public class Hero extends Char {
 	}
 
 	public void freeResurrect() {
-		PotionOfHealing.cure(this);
 //		SpellSprite.show(this, SpellSprite.ANKH);
 //		GameScene.flash(0x80FFFF40);
 		Sample.INSTANCE.play(Assets.Sounds.TELEPORT);
@@ -2433,18 +2432,20 @@ public class Hero extends Char {
 		for (Item i : belongings){
 			if (i instanceof EquipableItem && i.isEquipped(this)){
 				((EquipableItem) i).activate(this);
-			} else if (i instanceof CloakOfShadows && i.keptThroughLostInventory() && hasTalent(Talent.LIGHT_CLOAK)){
+			} else if (i instanceof CloakOfShadows && hasTalent(Talent.LIGHT_CLOAK)){
 				((CloakOfShadows) i).activate(this);
-			} else if (i instanceof Wand && i.keptThroughLostInventory()){
+			} else if (i instanceof Wand){
 				if (holster != null && holster.contains(i)){
 					((Wand) i).charge(this, MagicalHolster.HOLSTER_SCALE_FACTOR);
 				} else {
 					((Wand) i).charge(this);
 				}
-			} else if (i instanceof MagesStaff && i.keptThroughLostInventory()){
+			} else if (i instanceof MagesStaff){
 				((MagesStaff) i).applyWandChargeBuff(this);
 			}
 		}
+
+		PotionOfHealing.cure(this);
 
 		updateHT(false);
 	}
