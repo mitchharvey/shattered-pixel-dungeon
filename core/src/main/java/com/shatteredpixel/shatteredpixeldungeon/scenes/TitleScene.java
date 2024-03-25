@@ -87,6 +87,27 @@ public class TitleScene extends PixelScene {
 		placeTorch(title.x + 22, title.y + 46);
 		placeTorch(title.x + title.width - 22, title.y + 46);
 
+		BitmapText moddedtext = new BitmapText( "second chance edition", pixelFont)
+		{
+			private int color = 0x00FF22;
+			private int delta = 1;
+			@Override
+			public void update() {
+				super.update();
+				if (color >= 0x00FFFF) {
+					delta = -1;
+				} else if (color <= 0x00FF22) {
+					delta = 1;
+				}
+				hardlight(color += delta);
+			}
+		};
+		moddedtext.measure();
+		moddedtext.x = (w/2) - (moddedtext.width/2);
+		moddedtext.y = title.y + title.height;
+		add( moddedtext );
+
+
 		Image signs = new Image( BannerSprites.get( BannerSprites.Type.PIXEL_DUNGEON_SIGNS ) ) {
 			private float time = 0;
 			@Override
@@ -219,7 +240,7 @@ public class TitleScene extends PixelScene {
 
 		fadeIn();
 	}
-	
+
 	private void placeTorch( float x, float y ) {
 		Fireball fb = new Fireball();
 		fb.setPos( x, y );
