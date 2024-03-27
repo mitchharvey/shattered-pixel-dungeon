@@ -2,11 +2,16 @@ buildscript {
     repositories {
         google()
         mavenCentral()
+	mavenLocal()
+	gradlePluginPortal()
+        maven { url "https://oss.sonatype.org/content/repositories/snapshots/" }
     }
     dependencies {
         //the R8 version bundled with AGP 8.1.0+ causes crashes on very old Android versions
         //This affects ICS and Lollipop at least, maybe also KitKat
         classpath 'com.android.tools.build:gradle:8.0.2'
+    	classpath 'org.docstr:gwt-gradle-plugin:1.1.29'
+        classpath 'org.gretty:gretty:3.1.0'
     }
 }
 
@@ -34,7 +39,28 @@ allprojects {
     repositories {
         google()
         mavenCentral()
+	mavenLocal()
+	gradlePluginPortal()
         maven { url 'https://oss.sonatype.org/content/repositories/snapshots' }
+	maven { url "https://oss.sonatype.org/content/repositories/releases/" }
+        maven { url "https://jitpack.io" }
     }
 
+}
+
+project(":html") {
+    apply plugin: "java-library"
+    apply plugin: "gwt"
+    apply plugin: "war"
+    apply plugin: "org.gretty"
+
+
+    dependencies {
+        implementation project(":core")
+        api "com.badlogicgames.gdx:gdx-backend-gwt:$gdxVersion"
+        api "com.badlogicgames.gdx:gdx:$gdxVersion:sources"
+        api "com.badlogicgames.gdx:gdx-backend-gwt:$gdxVersion:sources"
+        api "com.google.jsinterop:jsinterop-annotations:2.0.2:sources"
+        
+    }
 }
